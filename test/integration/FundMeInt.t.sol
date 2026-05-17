@@ -18,17 +18,16 @@ contract FundMeInt is Test {
     uint8 internal constant DECIMALS = 8;
     int256 internal constant INITIAL_PRICE = 2000e8; // 1 ETH = $2000
     uint256 internal constant STARTING_BALANCE = 5 ether;
-    uint256 internal constant WEI_CHECK= 2098680999031180 wei; // 1 ETH = $2000
+    uint256 internal constant WEI_CHECK = 2098680999031180 wei; // 1 ETH = $2000
     uint256 internal GAS_PRICE = 3 wei;
     // Needed so withdraw() can transfer ETH to the test contract (owner).
     receive() external payable {}
-    fallback() external payable{}
+    fallback() external payable {}
 
     function setUp() external {
         DeployFundMe deployfundme = new DeployFundMe();
         fundMe = deployfundme.run();
         vm.deal(USER, SEND_VALUE);
-
     }
 
     function testUsersCanFundInteractions() external {
@@ -49,7 +48,4 @@ contract FundMeInt is Test {
 
         assertEq(address(fundMe).balance, 0);
     }
-
-    
-
 }

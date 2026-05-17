@@ -11,22 +11,66 @@ A Foundry smart contract project where users fund a contract in ETH only if the 
 - Unit and integration tests
 - Makefile commands for deploy/fund/withdraw flows
 
+## How to Contribute
+
+### 1. Fork the Repository
+
+- Go to [https://github.com/Chijulybuilds/First-security-journey-pals-](https://github.com/Chijulybuilds/First-security-journey-pals-)
+- Click the **"Fork"** button in the top-right corner
+- This creates a copy of the repo in your GitHub account
+
+### 2. Clone Your Fork
+
+```bash
+git clone https://github.com/<YOUR-USERNAME>/First-security-journey-pals-.git
+cd First-security-journey-pals-
+```
+
+Replace `<YOUR-USERNAME>` with your GitHub username.
+
+### 3. Create a Branch
+
+```bash
+git checkout -b feature/your-feature-name
+```
+
+Use a descriptive name for your branch (e.g., `feature/fix-price-feed`, `feature/add-tests`).
+
+### 4. Make Your Changes
+
+Edit the code and make your improvements.
+
+### 5. Commit and Push
+
+```bash
+git add .
+git commit -m "Description of your changes"
+git push origin feature/your-feature-name
+```
+
+### 6. Create a Pull Request
+
+- Go to the original repository
+- Click **"New Pull Request"**
+- Select your branch and submit
+- Wait for review and feedback
+
 ## Current Project Structure
 
 ```txt
 .
 +-- src/
-¦   +-- FundMe.sol
-¦   +-- PriceConvert.sol
+ï¿½   +-- FundMe.sol
+ï¿½   +-- PriceConvert.sol
 +-- script/
-¦   +-- DeployFundMe.s.sol
-¦   +-- HelperConfig.s.sol
-¦   +-- Interactions.s.sol
+ï¿½   +-- DeployFundMe.s.sol
+ï¿½   +-- HelperConfig.s.sol
+ï¿½   +-- Interactions.s.sol
 +-- test/
-¦   +-- unit/
-¦   ¦   +-- FundMetest.t.sol
-¦   +-- integration/
-¦       +-- FundMeInt.t.sol
+ï¿½   +-- unit/
+ï¿½   ï¿½   +-- FundMetest.t.sol
+ï¿½   +-- integration/
+ï¿½       +-- FundMeInt.t.sol
 +-- broadcast/
 +-- foundry.toml
 +-- Makefile
@@ -37,7 +81,7 @@ A Foundry smart contract project where users fund a contract in ETH only if the 
 
 ```bash
 forge install smartcontractkit/chainlink-brownie-contracts
-forge install ChainAccelOrg/foundry-devops
+forge install Cyfrin/foundry-devops
 ```
 
 ## Foundry Config Notes
@@ -76,7 +120,7 @@ Example `SEND_VALUE_WEI` values:
 
 ```bash
 forge build
-forge test -vvv
+forge test
 forge test --gas-report
 ```
 

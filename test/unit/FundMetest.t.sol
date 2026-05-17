@@ -8,7 +8,6 @@ import {AggregatorV3Interface} from "@chainlink/contracts/src/v0.8/shared/interf
 import {DeployFundMe} from "../../script/DeployFundMe.s.sol";
 import {HelperConfig} from "../../script/HelperConfig.s.sol";
 
-
 contract FundMeTest is Test {
     FundMe internal fundMe;
 
@@ -17,28 +16,29 @@ contract FundMeTest is Test {
     uint256 internal constant STARTING_BALANCE = 5 ether;
     uint8 internal constant DECIMALS = 8;
     int256 internal constant INITIAL_PRICE = 2000e8; // 1 ETH = $2000
-
-    uint256 internal constant WEI_CHECK= 2098680999031180 wei; // 1 ETH = $2000
+    uint256 public constant SEPOLIA_ID = 11155111;
+    uint256 public constant MAINNET_ID = 1;
+    uint256 public constant ANVIL_ID = 31337;
+    uint256 internal constant WEI_CHECK = 2098680999031180 wei; // 1 ETH = $2000
     uint256 internal GAS_PRICE = 3 wei;
     // Needed so withdraw() can transfer ETH to the test contract (owner).
     receive() external payable {}
-    fallback() external payable{}
+    fallback() external payable {}
 
     function setUp() external {
-        
         DeployFundMe deployFundMe = new DeployFundMe();
         fundMe = deployFundMe.run();
         vm.deal(USER, STARTING_BALANCE);
     }
 
-    function testMinimumUSD() external {
+    function testMinimumUSD() public {
         assertEq(fundMe.MINIMUM_USD(), 5 * 1e18);
     }
 
     function testFundRevertsIfLessThanMinimum() external {
         vm.prank(USER);
         vm.expectRevert(MinimumofFiveUSD.selector);
-        fundMe.fund{value: WEI_CHECK}(); // 
+        fundMe.fund{value: WEI_CHECK}(); //
     }
 
     function testOnlyOwnerCanWithdraw() external {
@@ -81,44 +81,54 @@ contract FundMeTest is Test {
         assertEq(owner.balance, ownerStartingBalance + contractStartingBalance);
     }
 
-    
     function testLiveChainlinkPriceFeed() external {
         HelperConfig helperConfig = new HelperConfig();
-
         (address pricefeed) = helperConfig.activeNetworkConfig();
-
         FundMe liveFundMe = new FundMe(pricefeed);
 
-        (, int256 answer,,,) = AggregatorV3Interface(pricefeed).latestRoundData();
+        (, int256 answer,,,) = AggregatorV3Interface(liveFundMe.i_pricefeed()).latestRoundData();
         assertGt(answer, 0);
         assertEq(liveFundMe.i_pricefeed(), pricefeed);
-
     }
 
     function testgetAmonuntFunder() external {
-
         HelperConfig helperConfig = new HelperConfig();
 
         (address pricefeed) = helperConfig.activeNetworkConfig();
         FundMe liveFundMe = new FundMe(pricefeed);
-        vm.deal(USER, SEND_VALUE);  //gives the fake address fake ether
+        vm.deal(USER, SEND_VALUE); //gives the fake address fake ether
 
-        vm.prank(USER);     //begins a new Tx
-        
+        vm.prank(USER); //begins a new Tx
+
         liveFundMe.fund{value: SEND_VALUE}();
 
         assertEq(liveFundMe.getAddressToAmountFunded(USER), SEND_VALUE);
     }
 
-    function testChainLinkFeedVersion() external {
+    function testChainLinkFeedVersionOnAnvil() external {
+        if (block.chainid != ANVIL_ID) {
+            return;
+        }
+
         HelperConfig helperConfig = new HelperConfig();
-
         (address pricefeed) = helperConfig.activeNetworkConfig();
-
         FundMe liveFundMe = new FundMe(pricefeed);
 
         uint256 version = liveFundMe.getVersion();
-        assertEq(version, 4, "Latest versions is equal to 4"); // safer than hardcoding 4
+        assertEq(version, 4, "MockV3Aggregator version should be 4 on Anvil");
+    }
+
+    function testChainLinkFeedVersionOnForks() external {
+        if (block.chainid != SEPOLIA_ID && block.chainid != MAINNET_ID) {
+            return;
+        }
+
+        HelperConfig helperConfig = new HelperConfig();
+        (address pricefeed) = helperConfig.activeNetworkConfig();
+        FundMe liveFundMe = new FundMe(pricefeed);
+
+        uint256 version = liveFundMe.getVersion();
+        assertGt(version, 1, "Live feed version should be greater than 1");
     }
 
     function testConvertETHToUSD() external {
@@ -131,10 +141,8 @@ contract FundMeTest is Test {
         (, int256 answer,,,) = AggregatorV3Interface(pricefeed).latestRoundData();
         uint256 expected = uint256(answer) * 1e10; // scaled to 18 decimals
 
-    // if you expose a public wrapper in FundMe:
+        // if you expose a public wrapper in FundMe:
         assertApproxEqAbs(liveFundMe.getConversionRate(1 ether), expected, 2e18);
-
-    
     }
 
     function testActiveNetworkConfig() external {
@@ -145,19 +153,18 @@ contract FundMeTest is Test {
 
         assertEq(liveFundMe.i_pricefeed(), pricefeed);
     }
-    
+
     function testgetSepoliaETHConfig() external {
         HelperConfig helperConfig = new HelperConfig();
-        HelperConfig.NetworkConfig memory sepoliaConfig = 
-        helperConfig.getSepoliaETHConfig();  // does the work of converting the struct HelperConfig to address
+        HelperConfig.NetworkConfig memory sepoliaConfig = helperConfig.getSepoliaETHConfig(); // does the work of converting the struct HelperConfig to address
 
-        address pricefeed = sepoliaConfig.pricefeed;  
+        address pricefeed = sepoliaConfig.pricefeed;
 
         FundMe liveFundMe = new FundMe(pricefeed);
 
         assertEq(liveFundMe.i_pricefeed(), pricefeed);
     }
-    
+
     function testgetMainnetETHConfig() external {
         HelperConfig helperConfig = new HelperConfig();
         HelperConfig.NetworkConfig memory mainnetConfig = helperConfig.getMainnetETHConfig();
@@ -187,7 +194,4 @@ contract FundMeTest is Test {
 
         assertEq(liveFundMe.i_pricefeed(), pricefeed);
     }
-
-
-
 }

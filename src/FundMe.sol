@@ -21,6 +21,12 @@ contract FundMe {
     uint256 public constant MINIMUM_USD = 5 * 1e18;
     address public immutable i_pricefeed;
 
+    modifier onlyOwner() {
+        // require(msg.sender == owner);
+        if (msg.sender != i_owner) revert NotOwner();
+        _;
+    }
+
     function fund() public payable {
         if (msg.value.getConvertETHToUSD(i_pricefeed) < MINIMUM_USD) {
             revert MinimumofFiveUSD();
@@ -29,40 +35,34 @@ contract FundMe {
         s_funders.push(msg.sender);
     }
 
-    function getVersion() external view returns(uint256) {
+    function getVersion() external view returns (uint256) {
         return AggregatorV3Interface(i_pricefeed).version();
     }
+
     function getConversionRate(uint256 amount) external view returns (uint256) {
         return amount.getConvertETHToUSD(i_pricefeed);
     }
 
-
-    modifier onlyOwner() {
-        // require(msg.sender == owner);
-        if (msg.sender != i_owner) revert NotOwner();
-        _;
-    }
-
-    constructor(address _pricefeed) {
+    constructor(address priceFeed) {
         i_owner = msg.sender;
-        i_pricefeed = _pricefeed;
+        i_pricefeed = priceFeed;
     }
 
     function withdraw() public onlyOwner {
-        uint256 funderslength = s_funders.length;       // so, s_funders.length can only be read once rather than in a loop
+        uint256 funderslength = s_funders.length; // so, s_funders.length can only be read once rather than in a loop
         for (uint256 i = 0; i < funderslength; i++) {
             address funder = s_funders[i];
             s_addressToAmountFunded[funder] = 0;
         }
         delete s_funders;
-    
+
         // call, only transferable to the deployer of contract
         (bool callSuccess,) = payable(i_owner).call{value: address(this).balance}("");
         if (!callSuccess) {
             revert NotAbleToWithdraw();
         }
     }
-    
+
     fallback() external payable {
         fund();
     }

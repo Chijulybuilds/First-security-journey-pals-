@@ -6,17 +6,14 @@ import {FundMe} from "../src/FundMe.sol";
 import {HelperConfig} from "./HelperConfig.s.sol";
 
 contract DeployFundMe is Script {
-
-    function run() external returns(FundMe) {
+    function run() external returns (FundMe) {
         HelperConfig helperConfig = new HelperConfig();
+        (address priceFeed) = helperConfig.activeNetworkConfig();
 
-        (address pricefeed) = helperConfig.activeNetworkConfig();
-        
         vm.startBroadcast();
-        FundMe fundMe = new FundMe(pricefeed);
+        FundMe fundMe = new FundMe(priceFeed);
         vm.stopBroadcast();
         return fundMe;
     }
 }
-
 
